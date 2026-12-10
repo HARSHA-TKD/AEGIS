@@ -27,6 +27,7 @@ import { Reveal } from "../components/ui/Reveal";
 import { Tabs } from "../components/ui/Tabs";
 import { SeverityBadge, Tag } from "../components/ui/Severity";
 import { useToast } from "../components/ui/Toaster";
+import { CyberNewsFeed } from "../components/CyberNewsFeed";
 import { intelTabs, vulnerabilities, type IntelTab } from "../data/vulns";
 import { api, errorMessage, type ApiIntelFilter } from "../lib/api";
 import { toVulnerability } from "../lib/adapters";
@@ -353,6 +354,10 @@ export function Intelligence() {
             </button>
           </div>
         </header>
+      </Reveal>
+
+      <Reveal>
+        <CyberNewsFeed />
       </Reveal>
 
       <Reveal>

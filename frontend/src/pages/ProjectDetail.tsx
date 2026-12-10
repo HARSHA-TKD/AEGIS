@@ -480,6 +480,7 @@ export function ProjectDetail() {
                         </span>
                       </span>
                       <span className="tag">{finding.cwe}</span>
+                      {finding.scanner && <span className="tag is-scanner">{finding.scanner}</span>}
                       <ChevronDown size={15} className="project-finding-chev" />
                     </summary>
                     <div className="project-finding-body">
@@ -525,6 +526,14 @@ export function ProjectDetail() {
                     <span>{scan.findingsTotal} findings</span>
                     <span>risk {scan.risk}</span>
                   </span>
+                  {scan.enginesUsed?.length && (
+                    <span className="pill">engines: {scan.enginesUsed.join(", ")}</span>
+                  )}
+                  {scan.engineErrors && Object.keys(scan.engineErrors).length > 0 && (
+                    <span className="pill" style={{ color: "var(--danger, #b91c1c)" }}>
+                      errors: {Object.keys(scan.engineErrors).join(", ")}
+                    </span>
+                  )}
                   <span className="pill">{scan.status}</span>
                 </div>
               ))}

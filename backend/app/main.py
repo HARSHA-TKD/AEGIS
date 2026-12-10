@@ -11,14 +11,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.deps import get_current_user
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.request_context import get_request_id, reset_request_id, set_request_id
 from app.db import get_db
-from app.models import User
-from app.schemas.phishing import PhishingAnalyzeRequest, PhishingAnalyzeResponse
-from app.services.phishing import analyze_email_or_url
 from app.services.scheduler import start_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -117,17 +113,3 @@ def health(db: Session = Depends(get_db)) -> dict:
         "database": database,
         "requestId": get_request_id(),
     }
-
-
-@app.post("/api/phishing/analyze", response_model=PhishingAnalyzeResponse, tags=["phishing"])
-def phishing_analyze_extra(
-    payload: PhishingAnalyzeRequest, _: User = Depends(get_current_user)
-):
-    result = analyze_email_or_url(payload.text, payload.url)
-    return PhishingAnalyzeResponse(
-        score=result.score,
-        verdict=result.verdict,
-        risk_level=result.risk_level,
-        findings=[{"type": f["type"], "severity": f["severity"], "detail": f["detail"]} for f in result.findings],
-        recommendations=result.recommendations,
-    )

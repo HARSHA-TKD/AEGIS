@@ -1,3 +1,6 @@
+import base64
+import binascii
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -19,6 +22,17 @@ def verify_password(password: str, password_hash: str) -> bool:
         return _hasher.verify(password_hash, password)
     except (VerifyMismatchError, InvalidHashError):
         return False
+
+
+def verify_admin_code(submitted: str | None) -> bool:
+    if not submitted:
+        return False
+    try:
+        expected = base64.b64decode(settings.admin_vault_code, validate=True)
+        provided = base64.b64decode(submitted.strip(), validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return hmac.compare_digest(provided, expected)
 
 
 def create_access_token(

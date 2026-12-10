@@ -13,6 +13,7 @@ from app.api.routes import (
     reports,
     repos,
     scans,
+    settings,
 )
 
 api_router = APIRouter()
@@ -28,3 +29,4 @@ api_router.include_router(reports.router)
 api_router.include_router(intel.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(phishing.router)
+api_router.include_router(settings.router)

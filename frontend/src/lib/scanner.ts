@@ -298,12 +298,14 @@ export function weight(severity: Severity): number {
   }
 }
 
+const RISK_SATURATION = 70;
+
 export function riskScore(findings: Finding[]): number {
   const raw = findings.reduce((total, finding) => {
     const base = { critical: 30, high: 17, medium: 8, low: 3, info: 1 }[finding.severity];
     return total + base * (finding.confidence / 100);
   }, 0);
-  return Math.min(99, Math.round(raw));
+  return Math.min(99, Math.round(100 * (1 - Math.exp(-raw / RISK_SATURATION))));
 }
 
 export function gradeFor(score: number): { grade: string; label: string; tone: Severity } {

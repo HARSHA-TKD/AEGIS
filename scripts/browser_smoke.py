@@ -117,6 +117,48 @@ def check_refresh_state(client: CdpClient) -> bool:
         )
 
 
+def check_admin_vault(client: CdpClient) -> bool:
+    client.navigate("/")
+    opened = client.evaluate(
+        """(() => {
+          const button = Array.from(document.querySelectorAll('button.nav-link')).find(
+            (item) => item.textContent.includes('Admin vault')
+          );
+          if (!button) return false;
+          button.click();
+          return true;
+        })()"""
+    )
+    if opened is not True:
+        print("admin vault nav: false")
+        return False
+    dialog = False
+    for _ in range(10):
+        dialog = client.evaluate(
+            "Boolean(document.querySelector('[role=dialog] input#admin-vault-code'))"
+        )
+        if dialog is True:
+            break
+        time.sleep(0.5)
+    print(f"admin vault dialog: {dialog}")
+    if dialog is not True:
+        return False
+    unlocked = client.evaluate(
+        """(async () => {
+          const input = document.querySelector('#admin-vault-code');
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          setter.call(input, 'UkVWRU5UTEE=');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          document.querySelector('#admin-vault-form').requestSubmit();
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          const text = document.body.innerText.toLowerCase();
+          return text.includes('login & audit records') && !text.includes('vault locked');
+        })()"""
+    )
+    print(f"admin vault unlock: {unlocked}")
+    return unlocked is True
+
+
 def main() -> int:
     token, repo_id = token_and_repo()
     client = CdpClient(target_url())
@@ -131,6 +173,7 @@ def main() -> int:
       const payload = await response.json();
       localStorage.setItem("aegis-token", payload.accessToken);
       localStorage.setItem("aegis-operator", JSON.stringify(payload.user));
+      sessionStorage.removeItem("aegis-admin-vault");
       return Boolean(payload.accessToken);
     }})()
     """
@@ -144,7 +187,7 @@ def main() -> int:
         ("/intelligence", "intelligence", "document.body.innerText.toLowerCase().includes('saved filters')"),
         (f"/projects/{repo_id}", "project security", "document.body.innerText.toLowerCase().includes('repository protections')"),
         ("/health", "health", "document.body.innerText.toLowerCase().includes('live checks')"),
-        ("/audit", "audit", "document.body.innerText.toLowerCase().includes('audit log')"),
+        ("/audit", "audit locked", "document.body.innerText.toLowerCase().includes('vault locked')"),
     ]
     failures = 0
     for path, label, expression in checks:
@@ -158,6 +201,8 @@ def main() -> int:
             print(f"{label} overflow: false")
             failures += 1
     if not check_refresh_state(client):
+        failures += 1
+    if not check_admin_vault(client):
         failures += 1
     return 1 if failures else 0
 

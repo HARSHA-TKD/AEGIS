@@ -2,6 +2,7 @@ import type { ApiUser } from "./api";
 
 const TOKEN_KEY = "aegis-token";
 const USER_KEY = "aegis-operator";
+const ADMIN_VAULT_KEY = "aegis-admin-vault";
 
 export interface SessionUser {
   id: string;
@@ -62,8 +63,33 @@ export function clearSession() {
   }
 }
 
+export function getAdminVaultCode(): string | null {
+  try {
+    return sessionStorage.getItem(ADMIN_VAULT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveAdminVaultCode(code: string) {
+  try {
+    sessionStorage.setItem(ADMIN_VAULT_KEY, code);
+  } catch {
+    return;
+  }
+}
+
+export function clearAdminVaultCode() {
+  try {
+    sessionStorage.removeItem(ADMIN_VAULT_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function signOut() {
   clearSession();
+  clearAdminVaultCode();
 }
 
 export function initials(name: string): string {

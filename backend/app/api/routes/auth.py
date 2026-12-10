@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.security import (
     create_access_token,
     hash_password,
+    verify_admin_code,
     verify_password,
 )
 from app.db import get_db, utcnow
@@ -90,17 +91,20 @@ def register(
     if existing is not None:
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
 
+    role = "admin" if verify_admin_code(payload.admin_code) else "viewer"
     user = User(
         name=payload.name.strip(),
         email=email,
         password_hash=hash_password(payload.password),
-        role="owner",
+        role=role,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     session = _create_session(user, request, db)
     record_audit(db, actor=user, action="auth.register", target_type="user", target_id=user.id, request=request)
+    if role == "admin":
+        record_audit(db, actor=user, action="auth.admin_access_granted", target_type="user", target_id=user.id, request=request)
     return _token_response(user, session, db)
 
 
@@ -115,11 +119,12 @@ def login(
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         local_part = email.split("@", 1)[0]
         name = local_part.replace(".", " ").replace("_", " ").strip().title() or "Aegis Operator"
+        role = "admin" if verify_admin_code(payload.admin_code) else "viewer"
         user = User(
             name=name,
             email=email,
             password_hash=hash_password(payload.password),
-            role="owner",
+            role=role,
         )
         db.add(user)
         db.commit()
@@ -132,10 +137,30 @@ def login(
             target_id=user.id,
             request=request,
         )
+        if role == "admin":
+            record_audit(
+                db,
+                actor=user,
+                action="auth.admin_access_granted",
+                target_type="user",
+                target_id=user.id,
+                request=request,
+            )
     elif not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     if not user.is_active:
         raise HTTPException(status_code=403, detail="This account has been disabled.")
+    if verify_admin_code(payload.admin_code) and user.role not in {"admin", "owner"}:
+        user.role = "admin"
+        db.commit()
+        record_audit(
+            db,
+            actor=user,
+            action="auth.admin_access_granted",
+            target_type="user",
+            target_id=user.id,
+            request=request,
+        )
     session = _create_session(user, request, db)
     record_audit(db, actor=user, action="auth.login", target_type="user", target_id=user.id, request=request)
     return _token_response(user, session, db)

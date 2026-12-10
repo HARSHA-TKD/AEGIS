@@ -19,7 +19,7 @@ from app.services.audit import record_audit
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
-def _workspace_snapshot(db: Session, user: User) -> str:
+def _workspace_snapshot(db: Session, user: User, message: str = "") -> str:
     repo_count = (
         db.scalar(
             select(func.count())
@@ -72,6 +72,22 @@ def _workspace_snapshot(db: Session, user: User) -> str:
     else:
         lines.append("- No projects have been connected yet.")
 
+    if any(word in message.lower() for word in ("fix", "remediate", "bug", "finding", "issue", "vulnerability")):
+        findings = db.scalars(
+            select(Finding)
+            .join(Repository, Finding.repository_id == Repository.id)
+            .where(Repository.user_id == user.id, Finding.status == "open")
+            .order_by(Finding.created_at.desc())
+            .limit(5)
+        ).all()
+        if findings:
+            lines.append("- Recent open findings with suggested fixes:")
+            for finding in findings:
+                lines.append(
+                    f"  - [{finding.severity}] {finding.title} ({finding.file_path}:{finding.line}, {finding.cwe or 'no CWE'}): "
+                    f"{finding.fix or 'No stored fix guidance yet.'}"
+                )
+
     return "\n".join(lines)
 
 
@@ -100,7 +116,7 @@ def _tool_context(
         actions.append(AssistantAction(label="View projects", href="/repositories", tone="primary"))
         actions.append(AssistantAction(label="Scan code", href="/scan"))
 
-    if any(word in text for word in ("finding", "critical", "vulnerability", "issue")):
+    if any(word in text for word in ("finding", "critical", "vulnerability", "issue", "fix", "remediate", "bug")):
         rows = db.scalars(
             select(Finding)
             .join(Repository, Finding.repository_id == Repository.id)
@@ -112,7 +128,10 @@ def _tool_context(
             AssistantCitation(
                 label=row.title,
                 href=f"/projects/{row.repository_id}",
-                snippet=f"{row.severity.upper()} · {row.file_path}:{row.line}",
+                snippet=(
+                    f"{row.severity.upper()} · {row.file_path}:{row.line}"
+                    + (f" · Fix: {row.fix[:120]}" if row.fix else "")
+                ),
             )
             for row in rows
         )
@@ -177,11 +196,12 @@ def assistant_chat(
     user: User = Depends(require_permission("assistant:action")),
 ) -> AssistantChatResponse:
     history = [{"role": message.role, "content": message.content} for message in payload.messages]
+    latest = payload.messages[-1].content if payload.messages else ""
     try:
         result = generate_reply(
             history,
             page=payload.page,
-            workspace=_workspace_snapshot(db, user),
+            workspace=_workspace_snapshot(db, user, latest),
         )
     except AssistantError as exc:
         raise HTTPException(

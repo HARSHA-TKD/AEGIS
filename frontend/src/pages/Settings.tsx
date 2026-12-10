@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { Reveal } from "../components/ui/Reveal";
 import { useToast } from "../components/ui/Toaster";
-import { accents, applyAccent, type AccentId } from "../lib/theme";
+import { accents, applyAccent, currentAccent, type AccentId } from "../lib/theme";
 import { api } from "../lib/api";
 import { currentUser, roleLabel } from "../lib/auth";
 
@@ -160,10 +160,7 @@ function Toggle({
 
 export function Settings() {
   const toast = useToast();
-  const [accent, setAccent] = useState<AccentId>(() => {
-    const stored = localStorage.getItem("aegis-accent");
-    return accents.some((entry) => entry.id === stored) ? (stored as AccentId) : "orange";
-  });
+  const [accent, setAccent] = useState<AccentId>(() => currentAccent());
   const [saved] = useState(loadSettings);
   const [engine, setEngine] = useState<EngineId>(() =>
     engines.some((entry) => entry.id === saved.engine) ? (saved.engine as EngineId) : "pro",
@@ -313,8 +310,8 @@ export function Settings() {
             <div className="card-eyebrow">
               <Palette size={14} /> Appearance
             </div>
-            <h2>Accent colour</h2>
-            <p className="card-sub">Choose the colour used for buttons and charts.</p>
+            <h2>Theme colour</h2>
+            <p className="card-sub">Pick one colour and the whole interface follows it.</p>
             <div className="accent-grid">
               {accents.map((entry) => (
                 <button
@@ -335,8 +332,8 @@ export function Settings() {
             <div className="accent-preview">
               <span className="preview-dot" />
               <div>
-                <strong>Preview</strong>
-                <span>Buttons and charts update instantly.</span>
+              <strong>Preview</strong>
+              <span>Surfaces, buttons, charts and borders update instantly.</span>
               </div>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setAccent("orange")}>
                 Default

@@ -408,7 +408,7 @@ export function Reports() {
             </div>
           </article>
 
-          <article className="card report-list-card">
+          <article className="card report-list-panel">
             <div className="card-head compact">
               <div>
                 <div className="card-eyebrow">
@@ -460,49 +460,49 @@ export function Reports() {
                         size="sm"
                         variant="ghost"
                         icon={<Download size={14} />}
+                        title="Download report"
+                        aria-label="Download report"
                         disabled={report.status !== "ready"}
                         onClick={(event) => {
                           event.stopPropagation();
                           void download(report);
                         }}
-                      >
-                        Download
-                      </Button>
+                      />
                       <Button
                         size="sm"
                         variant="ghost"
                         icon={<FileSpreadsheet size={14} />}
+                        title="Export CSV"
+                        aria-label="Export CSV"
                         disabled={report.status !== "ready"}
                         onClick={(event) => {
                           event.stopPropagation();
                           void exportReport(report, "csv");
                         }}
-                      >
-                        CSV
-                      </Button>
+                      />
                       <Button
                         size="sm"
                         variant="ghost"
                         icon={<FileJson size={14} />}
+                        title="Export HTML"
+                        aria-label="Export HTML"
                         disabled={report.status !== "ready"}
                         onClick={(event) => {
                           event.stopPropagation();
                           void exportReport(report, "html");
                         }}
-                      >
-                        HTML
-                      </Button>
+                      />
                       <Button
                         size="sm"
                         variant="ghost"
                         icon={<Trash2 size={14} />}
+                        title="Delete report"
+                        aria-label="Delete report"
                         onClick={(event) => {
                           event.stopPropagation();
                           void remove(report);
                         }}
-                      >
-                        Delete
-                      </Button>
+                      />
                     </span>
                   </div>
                 ))}

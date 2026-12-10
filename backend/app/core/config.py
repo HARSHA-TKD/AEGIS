@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     idle_timeout_minutes: int = 30
     enable_scheduler: bool = True
     password_reset_expire_minutes: int = 30
+    admin_vault_code: str = "UkVWRU5UTEE="
     frontend_url: str = "http://localhost:5173"
 
     smtp_host: str | None = None
@@ -46,9 +47,11 @@ class Settings(BaseSettings):
     ai_model: str = "qwen2.5-coder:1.5b"
     ai_base_url: str = "http://127.0.0.1:11434"
     ai_api_key: str | None = None
-    ai_timeout_seconds: int = 90
-    ai_temperature: float = 0.4
-    ai_max_history_messages: int = 20
+    ai_timeout_seconds: int = 120
+    ai_temperature: float = 0.3
+    ai_max_history_messages: int = 25
+    ai_keep_alive_seconds: int = 300
+    ai_num_ctx: int = 8192
 
     @field_validator("cors_origins", mode="before")
     @classmethod

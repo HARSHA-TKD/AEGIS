@@ -41,7 +41,7 @@ const STORAGE_KEY = "aegis-assistant-chat";
 const suggestions = [
   "What can Aegis do?",
   "Summarise my security posture",
-  "How do I fix a critical finding?",
+  "How do I fix my top critical finding?",
   "Is this message a phishing attempt?",
 ];
 

@@ -3,9 +3,11 @@ import time
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.scanner import risk_score
 
 EMAIL = "operator@aegis.dev"
 PASSWORD = "aegis-demo-2026"
+ADMIN_CODE = "UkVWRU5UTEE="
 
 
 def login(client: TestClient) -> dict[str, str]:
@@ -36,7 +38,12 @@ def test_authenticated_system_endpoints() -> None:
             "/api/reports/schedules",
             "/api/intel/filters",
         ):
-            response = client.get(path, headers=headers)
+            request_headers = (
+                {**headers, "X-Admin-Code": ADMIN_CODE}
+                if path == "/api/audit"
+                else headers
+            )
+            response = client.get(path, headers=request_headers)
             assert response.status_code == 200, (path, response.text)
             assert response.headers["X-Request-ID"]
 
@@ -81,6 +88,7 @@ def test_login_creates_local_demo_account() -> None:
         first = client.post("/api/auth/login", json=payload)
         assert first.status_code == 200, first.text
         assert first.json()["user"]["email"] == email
+        assert first.json()["user"]["role"] == "viewer"
         second = client.post("/api/auth/login", json=payload)
         assert second.status_code == 200
         assert first.json()["user"]["id"] == second.json()["user"]["id"]
@@ -105,3 +113,73 @@ def test_report_export_formats() -> None:
             assert "text/html" in html.headers["content-type"]
         finally:
             client.delete(f"/api/reports/{report_id}", headers=headers)
+
+
+def test_risk_score_is_graduated() -> None:
+    low = risk_score([{"severity": "low", "confidence": 100}])
+    critical = risk_score([{"severity": "critical", "confidence": 100}])
+    two_critical = risk_score(
+        [
+            {"severity": "critical", "confidence": 100},
+            {"severity": "critical", "confidence": 100},
+        ]
+    )
+    eight_critical = risk_score([{"severity": "critical", "confidence": 100}] * 8)
+
+    assert risk_score([]) == 0
+    assert 0 < low < critical < two_critical < eight_critical <= 99
+    assert eight_critical < 99
+
+
+def test_admin_code_controls_audit_access() -> None:
+    password = "demo-pass-123"
+    suffix = str(time.time_ns())
+    with TestClient(app) as client:
+        standard = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Standard User",
+                "email": f"standard-{suffix}@example.com",
+                "password": password,
+            },
+        )
+        assert standard.status_code == 201, standard.text
+        assert standard.json()["user"]["role"] == "viewer"
+        standard_headers = {
+            "Authorization": f"Bearer {standard.json()['accessToken']}"
+        }
+        denied = client.get(
+            "/api/audit",
+            headers={**standard_headers, "X-Admin-Code": ADMIN_CODE},
+        )
+        assert denied.status_code == 403
+
+        admin = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Admin User",
+                "email": f"admin-{suffix}@example.com",
+                "password": password,
+                "adminCode": ADMIN_CODE,
+            },
+        )
+        assert admin.status_code == 201, admin.text
+        assert admin.json()["user"]["role"] == "admin"
+        admin_headers = {"Authorization": f"Bearer {admin.json()['accessToken']}"}
+
+        missing_code = client.get("/api/audit", headers=admin_headers)
+        assert missing_code.status_code == 403
+        wrong_code = client.get(
+            "/api/audit", headers={**admin_headers, "X-Admin-Code": "wrong"}
+        )
+        assert wrong_code.status_code == 403
+        verified = client.post(
+            "/api/audit/verify",
+            headers={**admin_headers, "X-Admin-Code": ADMIN_CODE},
+        )
+        assert verified.status_code == 200, verified.text
+        assert verified.json()["verified"] is True
+        allowed = client.get(
+            "/api/audit", headers={**admin_headers, "X-Admin-Code": ADMIN_CODE}
+        )
+        assert allowed.status_code == 200, allowed.text

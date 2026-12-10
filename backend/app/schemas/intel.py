@@ -39,3 +39,14 @@ class IntelFilterOut(CamelModel):
     exploited: bool | None
     sort: str
     created_at: datetime
+
+
+class IntelNewsOut(CamelModel):
+    id: str
+    source: str
+    title: str
+    summary: str
+    url: str
+    published_at: datetime
+    fetched_at: datetime
+    tags: list[str]

@@ -19,6 +19,7 @@ interface RequestOptions {
   body?: unknown;
   auth?: boolean;
   signal?: AbortSignal;
+  headers?: Record<string, string>;
 }
 
 function detailFrom(payload: unknown): string {
@@ -38,8 +39,8 @@ function detailFrom(payload: unknown): string {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, auth = true, signal } = options;
-  const headers: Record<string, string> = {};
+  const { method = "GET", body, auth = true, signal, headers: extraHeaders } = options;
+  const headers: Record<string, string> = { ...extraHeaders };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
@@ -160,6 +161,9 @@ export interface ApiScan {
   medium: number;
   low: number;
   error: string | null;
+  enginesUsed?: string[] | null;
+  engineErrors?: Record<string, string> | null;
+  scannerOutputs?: unknown[] | null;
   startedAt: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -182,6 +186,7 @@ export interface ApiFinding {
   fix: string;
   confidence: number;
   tags: string[];
+  scanner?: string | null;
   status: string;
   createdAt: string;
 }
@@ -200,6 +205,7 @@ export interface ApiScannerFinding {
   fix: string;
   confidence: number;
   tags: string[];
+  scanner?: string | null;
 }
 
 export interface ApiAnalyzeResponse {
@@ -265,6 +271,47 @@ export interface ApiIntelFilter {
   exploited: boolean | null;
   sort: string;
   createdAt: string;
+}
+
+export interface ApiPhishingFinding {
+  type: string;
+  severity: string;
+  detail: string;
+}
+
+export interface ApiPhishingIndicator {
+  kind: string;
+  value: string;
+  severity: string;
+  reasons: string[];
+}
+
+export interface ApiPhishingResult {
+  score: number;
+  verdict: string;
+  riskLevel: string;
+  findings: ApiPhishingFinding[];
+  recommendations: string[];
+  emails: string[];
+  urls: string[];
+  indicators: ApiPhishingIndicator[];
+  summary: {
+    emails: number;
+    urls: number;
+    indicators: number;
+    highSeverity: number;
+  };
+}
+
+export interface ApiIntelNewsItem {
+  id: string;
+  source: string;
+  title: string;
+  summary: string;
+  url: string;
+  publishedAt: string;
+  fetchedAt: string;
+  tags: string[];
 }
 
 export interface ApiReportSummaryFinding {
@@ -374,17 +421,17 @@ export interface ApiNotification {
 }
 
 export const api = {
-  login(email: string, password: string) {
+  login(email: string, password: string, adminCode?: string) {
     return request<ApiTokenResponse>("/auth/login", {
       method: "POST",
-      body: { email, password },
+      body: { email, password, adminCode: adminCode || undefined },
       auth: false,
     });
   },
-  register(name: string, email: string, password: string) {
+  register(name: string, email: string, password: string, adminCode?: string) {
     return request<ApiTokenResponse>("/auth/register", {
       method: "POST",
-      body: { name, email, password },
+      body: { name, email, password, adminCode: adminCode || undefined },
       auth: false,
     });
   },
@@ -432,8 +479,17 @@ export const api = {
   health(signal?: AbortSignal) {
     return request<ApiHealth>("/health", { signal });
   },
-  audit(signal?: AbortSignal) {
-    return request<{ items: ApiAuditEntry[]; total: number }>("/audit", { signal });
+  verifyAuditCode(adminCode: string) {
+    return request<{ verified: boolean }>("/audit/verify", {
+      method: "POST",
+      headers: { "X-Admin-Code": adminCode },
+    });
+  },
+  audit(signal?: AbortSignal, adminCode?: string) {
+    return request<{ items: ApiAuditEntry[]; total: number }>("/audit", {
+      signal,
+      headers: adminCode ? { "X-Admin-Code": adminCode } : undefined,
+    });
   },
   notifications(signal?: AbortSignal) {
     return request<ApiNotification[]>("/notifications", { signal });
@@ -568,6 +624,22 @@ export const api = {
   syncIntel() {
     return request<{ created: number; status: string }>("/intel/sync", { method: "POST" });
   },
+  intelNews(params?: { q?: string; source?: string; limit?: number; signal?: AbortSignal }) {
+    const search = new URLSearchParams();
+    if (params?.q) search.set("q", params.q);
+    if (params?.source) search.set("source", params.source);
+    if (params?.limit) search.set("limit", String(params.limit));
+    const query = search.toString();
+    return request<ApiIntelNewsItem[]>(`/intel/news${query ? `?${query}` : ""}`, {
+      signal: params?.signal,
+    });
+  },
+  syncIntelNews() {
+    return request<{ created: number; updated: number; fetched: number; status: string }>(
+      "/intel/news/sync",
+      { method: "POST" },
+    );
+  },
   intelFilters(signal?: AbortSignal) {
     return request<ApiIntelFilter[]>("/intel/filters", { signal });
   },
@@ -578,7 +650,7 @@ export const api = {
     return request<void>(`/intel/filters/${filterId}`, { method: "DELETE" });
   },
   phishingAnalyze(payload: { text: string; url?: string }) {
-    return request<{ score: number; verdict: string; riskLevel: string; findings: { type: string; severity: string; detail: string }[]; recommendations: string[] }>("/phishing/analyze", { method: "POST", body: payload });
+    return request<ApiPhishingResult>("/phishing/analyze", { method: "POST", body: payload });
   },
   assistantStatus(signal?: AbortSignal) {
     return request<ApiAssistantStatus>("/assistant/status", { signal });

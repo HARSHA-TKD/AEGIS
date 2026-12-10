@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { AuthShell } from "../components/auth/AuthShell";
 import { Button } from "../components/ui/Button";
 import { Field } from "../components/ui/Field";
+import { useToast } from "../components/ui/Toaster";
 import { api, errorMessage } from "../lib/api";
 import { saveSession } from "../lib/auth";
 
 export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adminCode, setAdminCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -31,8 +34,18 @@ export function Login() {
     setSubmitting(true);
     setError("");
     try {
-      const session = await api.login(address, password);
+      const session = await api.login(address, password, adminCode.trim());
       saveSession(session.accessToken, session.user);
+      if (adminCode.trim()) {
+        const granted = session.user.role === "admin" || session.user.role === "owner";
+        toast({
+          title: granted ? "Admin access granted" : "Admin code not recognized",
+          message: granted
+            ? "Login and audit records are available in the Admin vault."
+            : "Signed in with standard access.",
+          tone: granted ? "success" : "info",
+        });
+      }
       navigate(from === "/login" ? "/" : from, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -109,6 +122,29 @@ export function Login() {
             Forgot password?
           </Link>
         </div>
+
+        <details className="admin-access">
+          <summary>
+            <ShieldCheck size={15} /> Admin access (optional)
+          </summary>
+          <Field
+            label="Base64 access word"
+            htmlFor="login-admin-code"
+            hint="Administrators only. Leave blank for standard access."
+          >
+            <span className="auth-input-wrap">
+              <LockKeyhole size={16} aria-hidden="true" />
+              <input
+                id="login-admin-code"
+                type="password"
+                value={adminCode}
+                onChange={(event) => setAdminCode(event.target.value)}
+                autoComplete="off"
+                placeholder="Admin access word"
+              />
+            </span>
+          </Field>
+        </details>
 
         {error && (
           <p className="auth-error" role="alert">

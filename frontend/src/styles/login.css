@@ -275,6 +275,45 @@
   color: var(--accent);
 }
 
+.admin-access {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.admin-access summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-strong);
+  font-size: 17.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-access summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-access .field {
+  margin-top: 12px;
+}
+
+[data-theme="dark"] .auth-input-wrap {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+[data-theme="dark"] .auth-input-wrap input::placeholder {
+  color: var(--muted-2);
+}
+
+[data-theme="dark"] .auth-error {
+  color: #ffb4b4;
+}
+
 .auth-error {
   padding: 10px 12px;
   border: 1px solid rgba(220, 69, 69, 0.2);

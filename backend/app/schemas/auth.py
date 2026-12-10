@@ -9,11 +9,13 @@ class RegisterRequest(CamelModel):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    admin_code: str | None = Field(default=None, max_length=128)
 
 
 class LoginRequest(CamelModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    admin_code: str | None = Field(default=None, max_length=128)
 
 
 class UserOut(CamelModel):

@@ -1,6 +1,7 @@
 from app.models.audit import AuditLog
 from app.models.feed import FeedEvent
 from app.models.intel_filter import IntelFilter
+from app.models.intel_news import IntelNews
 from app.models.password_reset import PasswordResetToken
 from app.models.finding import Finding
 from app.models.report import Report
@@ -16,6 +17,7 @@ __all__ = [
     "AuthSession",
     "FeedEvent",
     "IntelFilter",
+    "IntelNews",
     "PasswordResetToken",
     "Finding",
     "Report",

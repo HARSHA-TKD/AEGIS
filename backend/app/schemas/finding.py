@@ -23,6 +23,7 @@ class FindingOut(CamelModel):
     fix: str
     confidence: int
     tags: list[str]
+    scanner: str | None = None
     status: str
     created_at: datetime
 

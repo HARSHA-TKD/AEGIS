@@ -16,6 +16,7 @@ export interface Finding {
   fix: string;
   confidence: number;
   tags: string[];
+  scanner?: string;
 }
 
 export interface Vulnerability {

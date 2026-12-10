@@ -12,10 +12,12 @@ from app.core.config import settings
 from app.db import SessionLocal
 from app.models import ReportSchedule
 from app.services.intel import sync_intel
+from app.services.intel_news import sync_intel_news
 from app.services.reports import create_report
 
 logger = logging.getLogger(__name__)
 _last_intel_sync = 0.0
+_last_news_sync = 0.0
 
 
 def run_pending_schedules(db: Session) -> int:
@@ -50,11 +52,14 @@ def run_pending_schedules(db: Session) -> int:
 
 
 def run_once() -> None:
-    global _last_intel_sync
+    global _last_intel_sync, _last_news_sync
     with SessionLocal() as db:
         if time.monotonic() - _last_intel_sync >= 86400:
             sync_intel(db)
             _last_intel_sync = time.monotonic()
+        if time.monotonic() - _last_news_sync >= 21600:
+            sync_intel_news(db)
+            _last_news_sync = time.monotonic()
         run_pending_schedules(db)
 
 

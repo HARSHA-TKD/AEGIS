@@ -6,12 +6,14 @@ of ``src/lib/scanner.ts`` so results stay consistent across the UI and API.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Iterable
 
-SEVERITY_WEIGHT = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
-SEVERITY_POINTS = {"critical": 30, "high": 17, "medium": 8, "low": 3, "info": 1}
+SEVERITY_WEIGHT = {"critical": 10, "high": 7, "medium": 4, "low": 2, "info": 1}
+SEVERITY_POINTS = {"critical": 30, "high": 20, "medium": 10, "low": 4, "info": 1}
+RISK_SATURATION = 65.0
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class FindingResult:
     fix: str
     confidence: int
     tags: list[str] = field(default_factory=list)
+    scanner: str = ""
 
     def as_dict(self) -> dict:
         return {
@@ -68,6 +71,7 @@ class FindingResult:
             "fix": self.fix,
             "confidence": self.confidence,
             "tags": list(self.tags),
+            "scanner": self.scanner,
         }
 
 
@@ -458,7 +462,7 @@ def risk_score(findings: Iterable[FindingResult | dict]) -> int:
             finding.confidence if isinstance(finding, FindingResult) else finding["confidence"]
         )
         total += SEVERITY_POINTS.get(severity, 0) * (confidence / 100)
-    return min(99, round(total))
+    return min(99, round(100 * (1 - math.exp(-total / RISK_SATURATION))))
 
 
 def grade_for(score: int) -> dict[str, str]:

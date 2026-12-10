@@ -29,6 +29,7 @@ import {
 import { Logo } from "./Logo";
 import { CommandPalette } from "./CommandPalette";
 import { Assistant } from "./Assistant";
+import { AdminVaultGate } from "./AdminVaultGate";
 import { currentUser, initials, roleLabel, signOut } from "../lib/auth";
 import { api, type ApiNotification } from "../lib/api";
 import { hasPermission } from "../lib/permissions";
@@ -50,7 +51,7 @@ const navGroups = [
       { to: "/intelligence", label: "Vulnerability alerts", icon: ShieldAlert },
       { to: "/phishing", label: "Phishing Identifier", icon: MailWarning },
       { to: "/health", label: "Service health", icon: HeartPulse, permission: "health:read" },
-      { to: "/audit", label: "Audit log", icon: ScrollText, permission: "audit:read" },
+      { to: "/audit", label: "Admin vault", icon: ScrollText, permission: "audit:read" },
       { to: "/settings", label: "Settings", icon: Settings },
       { to: "/about", label: "About", icon: Info },
     ],
@@ -66,7 +67,7 @@ const pageMeta: Record<string, { eyebrow: string; title: string }> = {
   "/reports": { eyebrow: "Step 3 of 3", title: "Reports" },
   "/settings": { eyebrow: "Your account", title: "Settings" },
   "/health": { eyebrow: "System", title: "Service health" },
-  "/audit": { eyebrow: "Security", title: "Audit log" },
+  "/audit": { eyebrow: "Admin", title: "Admin vault" },
 };
 
 const helpSteps = [
@@ -101,6 +102,7 @@ export function Layout() {
   const [tourStep, setTourStep] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
+  const [vaultOpen, setVaultOpen] = useState(false);
   const [theme, setTheme] = useState(currentTheme());
   const location = useLocation();
   const navigate = useNavigate();
@@ -114,6 +116,7 @@ export function Layout() {
     setMobileOpen(false);
     setHelpOpen(false);
     setNotificationsOpen(false);
+    setVaultOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -189,14 +192,10 @@ export function Layout() {
                 {group.items.map((item) => {
                   if ("permission" in item && !hasPermission(user?.role, item.permission)) return null;
                   const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={"end" in item ? item.end : false}
-                      className={({ isActive }) => clsx("nav-link", isActive && "is-active")}
-                    >
-                      {location.pathname === item.to && (
+                  const active = location.pathname === item.to;
+                  const navContent = (
+                    <>
+                      {active && (
                         <motion.span
                           layoutId="nav-active-pill"
                           className="nav-active-pill"
@@ -207,6 +206,28 @@ export function Layout() {
                         <Icon size={18} strokeWidth={1.9} />
                       </span>
                       <span className="nav-text">{item.label}</span>
+                    </>
+                  );
+                  if (item.to === "/audit") {
+                    return (
+                      <button
+                        key={item.to}
+                        type="button"
+                        className={clsx("nav-link", active && "is-active")}
+                        onClick={() => setVaultOpen(true)}
+                      >
+                        {navContent}
+                      </button>
+                    );
+                  }
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={"end" in item ? item.end : false}
+                      className={({ isActive }) => clsx("nav-link", isActive && "is-active")}
+                    >
+                      {navContent}
                     </NavLink>
                   );
                 })}
@@ -518,6 +539,11 @@ export function Layout() {
       </AnimatePresence>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <AdminVaultGate
+        open={vaultOpen}
+        onClose={() => setVaultOpen(false)}
+        onUnlocked={() => navigate("/audit")}
+      />
       <Assistant />
     </div>
   );

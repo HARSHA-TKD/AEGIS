@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, new_id
@@ -31,6 +31,9 @@ class Scan(Base, TimestampMixin):
     medium: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     low: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error: Mapped[str | None] = mapped_column(Text)
+    engines_used: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    engine_errors: Mapped[dict[str, str] | None] = mapped_column(JSON, nullable=True)
+    scanner_outputs: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

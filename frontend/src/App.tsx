@@ -22,7 +22,8 @@ import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
-import { isAuthenticated } from "./lib/auth";
+import { currentUser, isAuthenticated } from "./lib/auth";
+import { hasPermission } from "./lib/permissions";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -42,6 +43,13 @@ function RequireAuth() {
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
   if (isAuthenticated()) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
+function RequirePermission({ permission, children }: { permission: string; children: React.ReactNode }) {
+  if (!hasPermission(currentUser()?.role, permission)) {
     return <Navigate to="/" replace />;
   }
   return children;
@@ -74,7 +82,14 @@ export default function App() {
                 <Route path="reports/:reportId" element={<ReportDetail />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="health" element={<Health />} />
-                <Route path="audit" element={<Audit />} />
+                <Route
+                  path="audit"
+                  element={
+                    <RequirePermission permission="audit:read">
+                      <Audit />
+                    </RequirePermission>
+                  }
+                />
               </Route>
             </Route>
           </Routes>

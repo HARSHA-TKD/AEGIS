@@ -84,6 +84,7 @@ export function toFinding(finding: ApiFinding): Finding {
     fix: finding.fix,
     confidence: finding.confidence,
     tags: finding.tags,
+    scanner: finding.scanner ?? undefined,
   };
 }
 
@@ -102,6 +103,7 @@ export function toScannerFinding(finding: ApiScannerFinding, index: number): Fin
     fix: finding.fix,
     confidence: finding.confidence,
     tags: finding.tags,
+    scanner: finding.scanner ?? undefined,
   };
 }
 

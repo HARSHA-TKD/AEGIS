@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_permission
 from app.db import get_db
 from app.models import IntelFilter, User, Vulnerability
-from app.schemas.intel import IntelFilterCreate, IntelFilterOut, VulnerabilityOut
+from app.schemas.intel import IntelFilterCreate, IntelFilterOut, IntelNewsOut, VulnerabilityOut
 from app.services.audit import record_audit
 from app.services.intel import sync_intel
+from app.services.intel_news import list_intel_news, sync_intel_news
 
 router = APIRouter(prefix="/intel", tags=["intelligence"])
 
@@ -127,6 +128,36 @@ def delete_filter(
         raise HTTPException(status_code=404, detail="Filter not found.")
     db.delete(saved)
     db.commit()
+
+
+@router.get("/news", response_model=list[IntelNewsOut])
+def list_news(
+    q: str | None = Query(default=None),
+    source: str | None = Query(default=None),
+    limit: int = Query(default=24, ge=1, le=50),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> list[IntelNewsOut]:
+    return [IntelNewsOut.model_validate(item) for item in list_intel_news(db, q=q, source=source, limit=limit)]
+
+
+@router.post("/news/sync")
+def sync_news(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("settings:write")),
+) -> dict:
+    result = sync_intel_news(db)
+    record_audit(
+        db,
+        actor=user,
+        action="intel.news.sync",
+        target_type="intel_news",
+        target_id=None,
+        detail=result,
+        request=request,
+    )
+    return result
 
 
 @router.get("/{identifier}", response_model=VulnerabilityOut)

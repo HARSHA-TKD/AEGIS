@@ -20,6 +20,9 @@ class ScanOut(CamelModel):
     medium: int
     low: int
     error: str | None
+    engines_used: list[str] | None = None
+    engine_errors: dict[str, str] | None = None
+    scanner_outputs: list[dict] | None = None
     started_at: datetime | None
     completed_at: datetime | None
     created_at: datetime
@@ -44,6 +47,7 @@ class ScannerFinding(CamelModel):
     fix: str
     confidence: int
     tags: list[str]
+    scanner: str | None = None
 
 
 class GradeOut(CamelModel):
@@ -56,3 +60,15 @@ class AnalyzeResponse(CamelModel):
     findings: list[ScannerFinding]
     risk: int
     grade: GradeOut
+
+
+class TargetScanRequest(CamelModel):
+    target_type: str
+    target_value: str
+    authorized: bool = False
+    engines: list[str] | None = None
+
+
+class TargetScanResponse(CamelModel):
+    scan_id: str
+    status: str
