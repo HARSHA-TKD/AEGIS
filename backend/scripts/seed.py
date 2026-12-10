@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import date, datetime, timedelta, timezone
 from itertools import cycle
 from pathlib import Path
@@ -33,7 +34,7 @@ from app.services.reports import build_summary
 from app.services.scanner import RULES, SEVERITY_WEIGHT
 
 DEMO_EMAIL = "operator@aegis.dev"
-DEMO_PASSWORD = "aegis-demo-2026"
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "changeme")
 DEMO_NAME = "Avery Chen"
 
 DATA_FILE = Path(__file__).resolve().parents[1] / "seed" / "frontend-data.json"
@@ -45,7 +46,7 @@ RULE_SNIPPETS = {
     "sqli-concat": 'const query = "SELECT * FROM users WHERE id = " + req.query.id;',
     "xss-innerhtml": 'document.getElementById("profile").innerHTML = rows[0].bio;',
     "xss-dangerous": "<div dangerouslySetInnerHTML={{ __html: comment.body }} />",
-    "hardcoded-secret": 'const STRIPE_KEY = "sk_test_demo_replaced";',
+    "hardcoded-secret": f'const STRIPE_KEY = "{os.environ.get("STRIPE_KEY", "sk_test_demo_replaced")}";',
     "weak-hash": 'crypto.createHash("md5").update(token).digest("hex");',
     "insecure-random": "const resetToken = Math.random().toString(36).slice(2);",
     "tls-verify-off": "https.request(url, { rejectUnauthorized: false });",

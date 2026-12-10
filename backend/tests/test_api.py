@@ -1,3 +1,4 @@
+import os
 import time
 
 from fastapi.testclient import TestClient
@@ -6,7 +7,7 @@ from app.main import app
 from app.services.scanner import risk_score
 
 EMAIL = "operator@aegis.dev"
-PASSWORD = "aegis-demo-2026"
+PASSWORD = os.environ.get("DEMO_PASSWORD", "changeme")
 ADMIN_CODE = "UkVWRU5UTEE="
 
 
